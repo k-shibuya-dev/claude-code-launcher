@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Claude Code に送る",
+  "version": "2.0.0",
+  "description": "自由入力した依頼をClaude Codeで裏で実行し、終わったらデスクトップアプリで開きます。",
+  "permissions": [
+    "nativeMessaging",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Claude Code に送る"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+C",
+        "mac": "Alt+Shift+C"
+      },
+      "description": "入力画面を開く"
+    }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAywvjIpAKEJ2lrUuft8sJwudmsCTxMnUvykGuw6kkWuSjM+rkZsLUXlKCsPw7b4jNECle2ya8olPCzBdEuqaUMnv8OroXhXmLvJji4QCJsaOAfx4SvChBmO7CtwcqmJBw55A+yVIfkhd+fLlqEYAP1OFazee+3/91pD6dhXJeJUs7RLqx79q+WRJvzUhkd4Bhkz2PT3+y1KXQ+oTOn7RA5ifQCMO0sd/jnlU4qTKqnrAXIa/eeYGphyeNU0I7Z+v5sGCaSOxgX+xWn7lp7oDYFw3WLrbQAKkr7l+j11GmC7pwC7c0etks0ltVOrfDvo7kNMAh9DNrrTUJbPNSzKqw1QIDAQAB"
+}

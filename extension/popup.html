@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 380px; margin: 0; padding: 12px; font: 13px -apple-system, "Hiragino Sans", sans-serif; color: #222; }
+  label { display: block; font-weight: 600; margin: 0 0 4px; }
+  textarea { width: 100%; box-sizing: border-box; height: 140px; padding: 8px; font: inherit; border: 1px solid #ccc; border-radius: 6px; resize: vertical; }
+  select { width: 100%; padding: 6px; font: inherit; border: 1px solid #ccc; border-radius: 6px; }
+  .row { margin-bottom: 10px; }
+  button { font: inherit; border-radius: 6px; cursor: pointer; }
+  #send { width: 100%; padding: 8px; background: #c96442; color: #fff; border: 0; font-weight: 600; }
+  #send:disabled { opacity: .5; cursor: default; }
+  .hint { color: #777; font-size: 11px; margin-top: 6px; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: #555; }
+  #folders { height: 80px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+  #save { margin-top: 4px; padding: 4px 10px; border: 1px solid #ccc; background: #f6f6f6; }
+  #status.err { color: #c33; }
+  #msg { color: #2a7; font-size: 11px; margin-left: 6px; }
+</style>
+</head>
+<body>
+  <div class="row">
+    <label for="prompt">依頼内容</label>
+    <textarea id="prompt" placeholder="Claude Code に頼みたいことを入力"></textarea>
+  </div>
+  <div class="row">
+    <label for="folder">作業フォルダ</label>
+    <select id="folder"></select>
+  </div>
+  <button id="send">実行する（⌘+Enter）</button>
+  <div id="status" class="hint">裏で実行し、終わったらアプリの新しいセッションとして開きます。</div>
+  <details>
+    <summary>フォルダの一覧を編集</summary>
+    <textarea id="folders" placeholder="1行に1つ、フルパスで"></textarea>
+    <button id="save">保存</button><span id="msg"></span>
+  </details>
+  <script src="popup.js"></script>
+</body>
+</html>
