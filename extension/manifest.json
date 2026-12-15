@@ -1,15 +1,27 @@
 {
   "manifest_version": 3,
   "name": "Claude Code に送る",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "自由入力した依頼をClaude Codeで裏で実行し、終わったらデスクトップアプリで開きます。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "permissions": [
     "nativeMessaging",
     "storage"
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Claude Code に送る"
+    "default_title": "Claude Code に送る",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "commands": {
     "_execute_action": {
