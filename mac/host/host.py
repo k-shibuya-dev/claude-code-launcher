@@ -29,8 +29,11 @@ def main():
     if not os.path.isdir(folder):
         return send({"ok": False, "error": f"フォルダが見つかりません: {folder}"})
     sid = str(uuid.uuid4())
+    os.umask(0o077)  # 依頼文やログを本人以外が読めないように
     jobs = os.path.join(BASE, "jobs")
-    os.makedirs(jobs, exist_ok=True)
+    os.makedirs(jobs, mode=0o700, exist_ok=True)
+    os.chmod(BASE, 0o700)
+    os.chmod(jobs, 0o700)
     job = os.path.join(jobs, f"{sid}.json")
     with open(job, "w", encoding="utf-8") as f:
         json.dump({"prompt": prompt, "folder": folder}, f, ensure_ascii=False)

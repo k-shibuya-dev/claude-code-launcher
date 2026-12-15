@@ -2,6 +2,7 @@
 param([Parameter(Mandatory = $true)][string]$Sid)
 $ErrorActionPreference = "Stop"
 $AppDir = Join-Path $env:LOCALAPPDATA "ClaudeCodeLauncher"
+$LogKeepDays = 30
 
 function Show-Toast([string]$Title, [string]$Text) {
     try {
@@ -20,33 +21,59 @@ function Show-Toast([string]$Title, [string]$Text) {
 $jobs = Join-Path $AppDir "jobs"
 $promptFile = Join-Path $jobs "$Sid.prompt.txt"
 $folderFile = Join-Path $jobs "$Sid.folder.txt"
-$cfg = Get-Content (Join-Path $AppDir "config.json") -Raw -Encoding UTF8 | ConvertFrom-Json
-$prompt = Get-Content $promptFile -Raw -Encoding UTF8
-$folder = (Get-Content $folderFile -Raw -Encoding UTF8).Trim()
-$head = ($prompt -split "`r?`n")[0]
-if ($head.Length -gt 40) { $head = $head.Substring(0, 40) }
-
 $logDir = Join-Path $AppDir "logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $log = Join-Path $logDir "$Sid.log"
 
-$mode = if ($cfg.permission_mode) { $cfg.permission_mode } else { "acceptEdits" }
-$opts = "-p --session-id $Sid --permission-mode $mode"
-if ($cfg.model) { $opts += " --model $($cfg.model)" }
+try {
+    # 古いログを削除
+    Get-ChildItem $logDir -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-$LogKeepDays) } |
+        Remove-Item -ErrorAction SilentlyContinue
 
-# 依頼文は日本語や記号を含むため、コマンドライン引数ではなく UTF-8 のファイルから標準入力で渡す
-$line = "`"$($cfg.claude_path)`" $opts < `"$promptFile`" > `"$log`" 2>&1"
+    $cfg = Get-Content (Join-Path $AppDir "config.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+    $prompt = Get-Content $promptFile -Raw -Encoding UTF8
+    $folder = (Get-Content $folderFile -Raw -Encoding UTF8).Trim()
+    $head = ($prompt -split "`r?`n")[0]
+    if ($head.Length -gt 40) { $head = $head.Substring(0, 40) }
 
-Show-Toast "Claude Code：実行開始" $head
-$start = Get-Date
-$p = Start-Process -FilePath "cmd.exe" -ArgumentList "/d /s /c `"$line`"" `
-    -WorkingDirectory $folder -WindowStyle Hidden -Wait -PassThru
-$mins = [int][math]::Floor(((Get-Date) - $start).TotalMinutes)
+    $mode = if ($cfg.permission_mode) { $cfg.permission_mode } else { "acceptEdits" }
+    $opts = "-p --output-format json --session-id $Sid --permission-mode $mode"
+    if ($cfg.model) { $opts += " --model $($cfg.model)" }
+    if ($cfg.max_budget_usd) { $opts += " --max-budget-usd $($cfg.max_budget_usd)" }
 
-Start-Process "claude://resume?session=$Sid"
-if ($p.ExitCode -eq 0) {
-    Show-Toast "Claude Code：完了" "$head（$mins 分）アプリで開きました"
-} else {
-    Show-Toast "Claude Code：エラーで終了" "$head ／ ログ: $log"
+    # 依頼文は日本語や記号を含むため、コマンドライン引数ではなく UTF-8 のファイルから標準入力で渡す
+    $line = "`"$($cfg.claude_path)`" $opts < `"$promptFile`" > `"$log`" 2>&1"
+
+    Show-Toast "Claude Code：実行開始" $head
+    $start = Get-Date
+    $p = Start-Process -FilePath "cmd.exe" -ArgumentList "/d /s /c `"$line`"" `
+        -WorkingDirectory $folder -WindowStyle Hidden -Wait -PassThru
+    $mins = [int][math]::Floor(((Get-Date) - $start).TotalMinutes)
+
+    $result = $null
+    try {
+        $last = (Get-Content $log -Encoding UTF8 | Where-Object { $_.Trim() }) | Select-Object -Last 1
+        $result = $last | ConvertFrom-Json
+    } catch { }
+    if (-not $result) {
+        # claude 自体が動かなかった（セッションが無いので開かない）
+        Show-Toast "Claude Code：エラーで終了" "$head ／ ログ: $log"
+        return
+    }
+
+    $where = "アプリで開きました"
+    try { Start-Process "claude://resume?session=$Sid" } catch { $where = "アプリで開けませんでした" }
+    if ($result.permission_denials -and @($result.permission_denials).Count -gt 0) {
+        Show-Toast "Claude Code：権限が足りず停止" "$head ／ $where。続きはアプリで頼んでください"
+    } elseif ($p.ExitCode -ne 0 -or $result.is_error) {
+        Show-Toast "Claude Code：エラーで終了" "$head ／ $where。ログ: $log"
+    } else {
+        Show-Toast "Claude Code：完了" "$head（$mins 分）$where"
+    }
+} catch {
+    Add-Content -Path $log -Value "runner error: $($_.Exception.Message)" -Encoding UTF8
+    Show-Toast "Claude Code：エラーで終了" "起動に失敗しました ／ ログ: $log"
+} finally {
+    Remove-Item $promptFile, $folderFile -ErrorAction SilentlyContinue
 }
-Remove-Item $promptFile, $folderFile -ErrorAction SilentlyContinue

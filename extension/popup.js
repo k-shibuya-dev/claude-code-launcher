@@ -1,7 +1,7 @@
 // 初期のフォルダ一覧（~ はホームフォルダ）。画面下の「フォルダの一覧を編集」で変えられる
 const DEFAULT_FOLDERS_BY_OS = {
   mac: ["~/Claude", "~/Documents"],
-  win: ["~\\Documents", "~"],
+  win: ["~\\Documents"],
   other: ["~"]
 };
 let DEFAULT_FOLDERS = DEFAULT_FOLDERS_BY_OS.other;
@@ -36,29 +36,41 @@ async function init() {
 }
 
 function updateButton() {
-  $("send").disabled = $("prompt").value.trim() === "";
+  $("send").disabled = sending || $("prompt").value.trim() === "";
+}
+
+let sending = false;
+
+function setStatus(text, isError) {
+  $("status").textContent = text;
+  $("status").classList.toggle("err", !!isError);
 }
 
 async function send() {
+  if (sending) return; // 2重送信を防ぐ
   const prompt = $("prompt").value.trim();
   if (!prompt) return;
   const folder = $("folder").value;
+  sending = true;
   $("send").disabled = true;
-  $("status").textContent = "送信中…";
+  setStatus("送信中…");
+  // 応答前にポップアップが閉じても同じ依頼が残らないよう、先に下書きを消す（失敗したら戻す）
+  await chrome.storage.local.set({ draft: "" });
   let res;
   try {
     res = await chrome.runtime.sendNativeMessage("jp.claude_code_launcher", { prompt, folder });
   } catch (e) {
-    res = { ok: false, error: "補助プログラムに接続できません（install.sh を実行してください）: " + e.message };
+    res = { ok: false, error: "補助プログラムに接続できません。インストールをやり直して、Chrome を再起動してください（" + e.message + "）" };
   }
   if (res && res.ok) {
-    await chrome.storage.local.set({ lastFolder: folder, draft: "" });
+    await chrome.storage.local.set({ lastFolder: folder });
     $("prompt").value = "";
-    $("status").textContent = "実行を始めました。終わったら通知が出て、アプリで開きます。";
+    setStatus("実行を始めました。終わったら通知が出て、アプリで開きます。");
     setTimeout(() => window.close(), 1500);
   } else {
-    $("status").textContent = (res && res.error) || "送信に失敗しました";
-    $("status").classList.add("err");
+    await chrome.storage.local.set({ draft: $("prompt").value });
+    setStatus((res && res.error) || "送信に失敗しました", true);
+    sending = false;
     updateButton();
   }
 }

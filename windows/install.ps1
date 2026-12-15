@@ -29,8 +29,11 @@ $cfgPath = Join-Path $AppDir "config.json"
 if (Test-Path $cfgPath) {
     $cfg = Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $cfg.claude_path = $claude.Source
+    if (-not ($cfg.PSObject.Properties.Name -contains "max_budget_usd")) {
+        $cfg | Add-Member -NotePropertyName max_budget_usd -NotePropertyValue 5
+    }
 } else {
-    $cfg = [ordered]@{ claude_path = $claude.Source; permission_mode = "acceptEdits"; model = "" }
+    $cfg = [ordered]@{ claude_path = $claude.Source; permission_mode = "acceptEdits"; model = ""; max_budget_usd = 5 }
 }
 $utf8 = New-Object Text.UTF8Encoding $false
 [IO.File]::WriteAllText($cfgPath, ($cfg | ConvertTo-Json), $utf8)

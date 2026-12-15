@@ -6,6 +6,7 @@ Chrome から自由入力で Claude Code に依頼を送ると、裏で実行し
 - Google Chrome
 - Claude デスクトップアプリ（ログイン済み）
 - Claude Code の CLI（`claude` コマンド。ターミナルで一度ログインしておく）
+- Mac のみ：Python 3（入っていなければ、ターミナルで `xcode-select --install`）
 
 ## インストール
 
@@ -33,20 +34,24 @@ Chrome から自由入力で Claude Code に依頼を送ると、裏で実行し
 ## 知っておくこと
 - **見ているページの内容は送られません。** 送るのは入力した文章だけです。
 - **実行中のようすは見えません。** 結果は終わってからアプリにまとめて出ます。
-- **コマンドの実行は許可していません**（ファイルの編集は許可）。止まったときは、アプリで開いたセッションで続きを頼むと、いつもの権限で進みます。
+- **コマンドの実行は許可していません**（ファイルの編集は許可）。権限が足りずに止まると「権限が足りず停止」と通知が出ます。アプリで開いたセッションで続きを頼むと、いつもの権限で進みます。
+- **1回の依頼で使う上限額を決めています**（設定ファイルの `max_budget_usd`、初期値は 5 ドル）。超えると途中で止まります。
   変えたいときは設定ファイルの `permission_mode` を書き換えます（`bypassPermissions` で全部許可。その場合、貼り付けた文章の指示もそのまま実行されるので注意）。
 
 | | Mac | Windows |
 |---|---|---|
 | 設定ファイル | `~/.claude-code-launcher/config.json` | `%LOCALAPPDATA%\ClaudeCodeLauncher\config.json` |
-| 失敗したときの記録 | `~/.claude-code-launcher/logs/` | `%LOCALAPPDATA%\ClaudeCodeLauncher\logs\` |
+| 実行の記録（30日で自動削除） | `~/.claude-code-launcher/logs/` | `%LOCALAPPDATA%\ClaudeCodeLauncher\logs\` |
 
 ## うまくいかないとき
 - 「補助プログラムに接続できません」→ インストール（Mac は手順2、Windows は手順1）をやり直して、Chrome を再起動
 - 「エラーで終了」の通知 → 記録フォルダのログを見る。`Not logged in` なら、ターミナルで `claude` を起動してログインし直す
 - 完了したのにアプリに出ない → Claude デスクトップアプリを起動してから、もう一度送る
 
+## 更新したとき
+このリポジトリを新しくしたら、インストール（Mac は `mac/install_mac.command`、Windows は `windows/install.bat`）をもう一度実行し、`chrome://extensions` で拡張の再読み込みボタンを押してください。Windows は補助プログラムを別の場所にコピーして使うため、再実行しないと古いままです。設定ファイルの内容は引き継がれます。
+
 ## アンインストール
-- Mac：`~/Library/Application Support/Google/Chrome/NativeMessagingHosts/jp.claude_code_launcher.json` と `~/.claude-code-launcher` を削除
+- Mac：ターミナルで `bash mac/uninstall.sh`
 - Windows：`windows/uninstall.bat` をダブルクリック
 - どちらも、Chrome の拡張は `chrome://extensions` から削除
