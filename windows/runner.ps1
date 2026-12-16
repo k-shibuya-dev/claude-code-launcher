@@ -41,6 +41,15 @@ try {
     $opts = "-p --output-format json --session-id $Sid --permission-mode $mode"
     if ($cfg.model) { $opts += " --model $($cfg.model)" }
     if ($cfg.max_budget_usd) { $opts += " --max-budget-usd $($cfg.max_budget_usd)" }
+    # 作業フォルダの外でも読んでよいフォルダ（例: Stock API のトークン置き場）。裏で動くので、許可を聞かれると止まってしまう
+    foreach ($d in @($cfg.add_dirs)) {
+        if ($d) {
+            $dd = [Environment]::ExpandEnvironmentVariables([string]$d)
+            if (Test-Path $dd) { $opts += " --add-dir `"$dd`"" }
+        }
+    }
+    # Claude in Chrome をつなぐ（Chrome を操作する依頼のため）
+    if ($cfg.chrome -ne $false) { $opts += " --chrome" }
 
     # 依頼文は日本語や記号を含むため、コマンドライン引数ではなく UTF-8 のファイルから標準入力で渡す
     $line = "`"$($cfg.claude_path)`" $opts < `"$promptFile`" > `"$log`" 2>&1"

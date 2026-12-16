@@ -11,12 +11,55 @@ $ExtId = (Get-Content (Join-Path (Split-Path -Parent $SrcDir) "extension_id.txt"
 Write-Host "=== Claude Code に送る のインストール ==="
 
 # 1. Claude Code の場所（ネイティブ版 claude.exe → npm 版 claude.cmd の順に探す）
-$claude = Get-Command claude.exe, claude.cmd -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $claude) {
-    Write-Host "claude コマンドが見つかりません。Claude Code をインストールしてから、もう一度実行してください。" -ForegroundColor Red
+function Find-Claude {
+    $c = Get-Command claude.exe, claude.cmd -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($c) { return $c.Source }
+    foreach ($p in @((Join-Path $env:USERPROFILE ".local\bin\claude.exe"), (Join-Path $env:APPDATA "npm\claude.cmd"))) {
+        if (Test-Path $p) { return $p }
+    }
+    return $null
+}
+$claudePath = Find-Claude
+if (-not $claudePath) {
+    Write-Host "Claude Code（claude コマンド）が、このパソコンに入っていません。" -ForegroundColor Yellow
+    Write-Host "デスクトップアプリだけでは、このコマンドは入りません。"
+    $ans = Read-Host "今、自動で入れますか？ (Y/N)"
+    if ($ans -match '^[Yy]') {
+        try {
+            Write-Host "Claude Code をインストールしています。1〜2分かかります..."
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "irm https://claude.ai/install.ps1 | iex"
+        } catch {
+            Write-Host "自動インストールに失敗しました: $($_.Exception.Message)" -ForegroundColor Red
+        }
+        $claudePath = Find-Claude
+    }
+}
+if (-not $claudePath) {
+    Write-Host "Claude Code が見つからないため、ここで止めます。" -ForegroundColor Red
+    Write-Host "PowerShell で次を実行してから、もう一度 install.bat を実行してください:"
+    Write-Host "  irm https://claude.ai/install.ps1 | iex"
     exit 1
 }
+$claude = [pscustomobject]@{ Source = $claudePath }
 Write-Host "Claude Code: $($claude.Source)"
+
+# 1.5 ログイン確認（コマンド版はデスクトップアプリとは別にログインが必要）
+function Test-Login {
+    try {
+        $j = (& $claude.Source auth status 2>$null | Out-String) | ConvertFrom-Json
+        return [bool]$j.loggedIn
+    } catch { return $false }
+}
+if (-not (Test-Login)) {
+    Write-Host ""
+    Write-Host "Claude Code にログインしていません。ブラウザが開くので、Claude デスクトップアプリと同じアカウントでサインインしてください。" -ForegroundColor Yellow
+    try { & $claude.Source auth login } catch { }
+    if (Test-Login) {
+        Write-Host "ログインできました。" -ForegroundColor Green
+    } else {
+        Write-Host "ログインを確認できませんでした。あとで PowerShell で「claude auth login」を実行してください。" -ForegroundColor Red
+    }
+}
 
 # 2. 補助プログラムを配置
 New-Item -ItemType Directory -Force -Path $AppDir | Out-Null
@@ -33,7 +76,12 @@ if (Test-Path $cfgPath) {
         $cfg | Add-Member -NotePropertyName max_budget_usd -NotePropertyValue 5
     }
 } else {
-    $cfg = [ordered]@{ claude_path = $claude.Source; permission_mode = "acceptEdits"; model = ""; max_budget_usd = 5 }
+    $cfg = [ordered]@{ claude_path = $claude.Source; permission_mode = "acceptEdits"; model = ""; max_budget_usd = 5; chrome = $true; add_dirs = @("%USERPROFILE%\.stock-api") }
+}
+# 既存の設定にも、新しい項目が無ければ足す
+if ($cfg -isnot [System.Collections.IDictionary]) {
+    if (-not ($cfg.PSObject.Properties.Name -contains "chrome")) { $cfg | Add-Member -NotePropertyName chrome -NotePropertyValue $true }
+    if (-not ($cfg.PSObject.Properties.Name -contains "add_dirs")) { $cfg | Add-Member -NotePropertyName add_dirs -NotePropertyValue @("%USERPROFILE%\.stock-api") }
 }
 $utf8 = New-Object Text.UTF8Encoding $false
 [IO.File]::WriteAllText($cfgPath, ($cfg | ConvertTo-Json), $utf8)
