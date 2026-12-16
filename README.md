@@ -8,7 +8,7 @@ Chrome から自由入力で Claude Code に依頼を送ると、裏で実行し
 - Google Chrome
 - Claude デスクトップアプリ（ログイン済み）
 - Claude Code の CLI（`claude` コマンド。ターミナルで一度ログインしておく）
-  - デスクトップアプリだけでは入りません。Windows は install.bat が、無ければ自動で入れるか聞きます（手動なら PowerShell で `irm https://claude.ai/install.ps1 | iex`）。ログインも install.bat の中でできます（デスクトップアプリと同じアカウントで）
+  - デスクトップアプリだけでは入りません。Windows は install.bat が、無ければ自動で入れるか聞きます（手動なら PowerShell で `irm https://claude.ai/install.ps1 | iex`）。Mac は install_mac.command が、同じように入れてログインまで案内します。ログインは、デスクトップアプリと同じアカウントで
 - Mac のみ：Python 3（入っていなければ、ターミナルで `xcode-select --install`）
 
 ## インストール

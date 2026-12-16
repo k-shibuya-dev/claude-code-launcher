@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Claude Code に送る",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "自由入力した依頼をClaude Codeで裏で実行し、終わったらデスクトップアプリで開きます。",
   "icons": {
     "16": "icons/icon16.png",

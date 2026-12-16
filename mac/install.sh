@@ -9,8 +9,48 @@ BASE="$HOME/.claude-code-launcher"
 command -v python3 >/dev/null 2>&1 && python3 -c 'pass' 2>/dev/null || {
   echo "python3 が使えません。ターミナルで xcode-select --install を実行してから、もう一度実行してください"; exit 1; }
 
-CLAUDE_PATH="$(command -v claude || true)"
-[ -z "$CLAUDE_PATH" ] && { echo "claude コマンドが見つかりません"; exit 1; }
+find_claude() {
+  local c
+  c="$(command -v claude || true)"
+  [ -n "$c" ] && { echo "$c"; return; }
+  for c in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude" "/opt/homebrew/bin/claude" "/usr/local/bin/claude"; do
+    [ -x "$c" ] && { echo "$c"; return; }
+  done
+}
+
+CLAUDE_PATH="$(find_claude)"
+if [ -z "$CLAUDE_PATH" ]; then
+  echo "Claude Code（claude コマンド）が、このパソコンに入っていません。"
+  echo "デスクトップアプリだけでは、このコマンドは入りません。"
+  read -r -p "今、自動で入れますか？ (Y/N) " ANS
+  if [[ "$ANS" =~ ^[Yy] ]]; then
+    echo "Claude Code をインストールしています。1〜2分かかります..."
+    curl -fsSL https://claude.ai/install.sh | bash || echo "自動インストールに失敗しました"
+    CLAUDE_PATH="$(find_claude)"
+  fi
+fi
+if [ -z "$CLAUDE_PATH" ]; then
+  echo "Claude Code が見つからないため、ここで止めます。"
+  echo "ターミナルで次を実行してから、もう一度やり直してください:"
+  echo "  curl -fsSL https://claude.ai/install.sh | bash"
+  exit 1
+fi
+echo "Claude Code: $CLAUDE_PATH"
+
+# ログイン確認（コマンド版は、デスクトップアプリとは別にログインが必要）
+is_logged_in() {
+  "$CLAUDE_PATH" auth status 2>/dev/null | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("loggedIn") else 1)' 2>/dev/null
+}
+if ! is_logged_in; then
+  echo
+  echo "Claude Code にログインしていません。ブラウザが開くので、Claude デスクトップアプリと同じアカウントでサインインしてください。"
+  "$CLAUDE_PATH" auth login || true
+  if is_logged_in; then
+    echo "ログインできました。"
+  else
+    echo "ログインを確認できませんでした。あとでターミナルで「claude auth login」を実行してください。"
+  fi
+fi
 
 mkdir -p "$BASE" && chmod 700 "$BASE"
 chmod +x "$DIR/host/host.py" "$DIR/host/runner.py"
